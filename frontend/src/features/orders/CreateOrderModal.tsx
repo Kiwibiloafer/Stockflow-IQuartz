@@ -117,7 +117,7 @@ export function CreateOrderModal({ onClose, onCreated }: CreateOrderModalProps) 
     setSubmitting(true);
     try {
       const order = await api.createOrder({
-        customer_name: trimmedCustomer,
+        customer: trimmedCustomer,
         items: itemsPayload,
       });
       onCreated(order);

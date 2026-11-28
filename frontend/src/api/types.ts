@@ -73,7 +73,7 @@ export interface CreateOrderItemRequest {
 }
 
 export interface CreateOrderRequest {
-  customer_name: string;
+  customer: string;
   items: CreateOrderItemRequest[];
 }
 
@@ -89,7 +89,7 @@ export interface OrderItem {
 
 export interface Order {
   id: number;
-  customer_name: string;
+  customer: string;
   status: OrderStatus;
   total: number;
   items: OrderItem[];
@@ -99,7 +99,7 @@ export interface Order {
 
 export interface OrderSummary {
   id: number;
-  customer_name: string;
+  customer: string;
   status: OrderStatus;
   total: number;
   item_count: number;

@@ -231,7 +231,7 @@ export function InventoryPage() {
     setCreateOrderOpen(false);
     setOrderDetailState({ orderId: order.id, initialOrder: order });
     setFlashMessage(
-      `Sales Order #${order.id} created for ${order.customer_name} — server total ${formatIDR(
+      `Sales Order #${order.id} created for ${order.customer} — server total ${formatIDR(
         order.total
       )}.`
     );

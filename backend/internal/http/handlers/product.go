@@ -126,20 +126,12 @@ func (h *ProductHandler) Update(w http.ResponseWriter, r *http.Request) {
 		WriteError(w, domain.NewBadRequest(domain.CodeValidationError, "Stock can only be changed through the stock adjustment endpoint"))
 		return
 	}
-	if req.Price == nil {
-		WriteError(w, domain.NewBadRequest(domain.CodeValidationError, "Price is required and must be a non-negative integer"))
-		return
-	}
-	if req.IsActive == nil {
-		WriteError(w, domain.NewBadRequest(domain.CodeValidationError, "Field 'is_active' is required"))
-		return
-	}
 
 	updated, err := h.products.Update(r.Context(), id, domain.UpdateProductInput{
 		SKU:      req.SKU,
 		Name:     req.Name,
-		Price:    *req.Price,
-		IsActive: *req.IsActive,
+		Price:    req.Price,
+		IsActive: req.IsActive,
 	})
 	if err != nil {
 		WriteError(w, err)

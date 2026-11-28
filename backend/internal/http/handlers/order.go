@@ -23,8 +23,8 @@ type createOrderItemRequest struct {
 }
 
 type createOrderRequest struct {
-	CustomerName string                   `json:"customer_name"`
 	Customer     string                   `json:"customer"`
+	CustomerName string                   `json:"customer_name"`
 	Items        []createOrderItemRequest `json:"items"`
 }
 
@@ -35,9 +35,9 @@ func (h *OrderHandler) Create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	customerName := strings.TrimSpace(req.CustomerName)
-	if customerName == "" {
-		customerName = strings.TrimSpace(req.Customer)
+	customer := strings.TrimSpace(req.Customer)
+	if customer == "" {
+		customer = strings.TrimSpace(req.CustomerName)
 	}
 
 	items := make([]domain.CreateOrderItemInput, 0, len(req.Items))
@@ -53,8 +53,8 @@ func (h *OrderHandler) Create(w http.ResponseWriter, r *http.Request) {
 	}
 
 	created, err := h.orders.Create(r.Context(), domain.CreateOrderInput{
-		CustomerName: customerName,
-		Items:        items,
+		Customer: customer,
+		Items:    items,
 	})
 	if err != nil {
 		WriteError(w, err)

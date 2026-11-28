@@ -117,7 +117,7 @@ export function RecentOrdersPanel({
               {orders.map((o) => (
                 <tr key={o.id}>
                   <td className="mono">#{o.id}</td>
-                  <td className="cell-name">{o.customer_name}</td>
+                  <td className="cell-name">{o.customer}</td>
                   <td className="col-right tabular-nums">{o.item_count}</td>
                   <td className="col-right tabular-nums">{formatIDR(o.total)}</td>
                   <td>

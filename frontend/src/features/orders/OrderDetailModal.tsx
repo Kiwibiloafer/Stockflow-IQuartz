@@ -88,7 +88,7 @@ export function OrderDetailModal({
   return (
     <Modal
       title={`Sales Order #${orderId}`}
-      subtitle={order ? `Customer: ${order.customer_name}` : undefined}
+      subtitle={order ? `Customer: ${order.customer}` : undefined}
       size="lg"
       onClose={onClose}
       disableClose={cancelling}
@@ -131,7 +131,7 @@ export function OrderDetailModal({
 
             <div className="meta-item">
               <span className="meta-item__label">Customer</span>
-              <span className="meta-item__value">{order.customer_name}</span>
+              <span className="meta-item__value">{order.customer}</span>
             </div>
 
             <div className="meta-item" title={formatExactTimestamp(order.created_at)}>

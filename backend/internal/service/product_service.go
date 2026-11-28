@@ -113,14 +113,6 @@ func (s *ProductService) Create(ctx context.Context, input domain.CreateProductI
 }
 
 func (s *ProductService) Update(ctx context.Context, id int64, input domain.UpdateProductInput) (domain.Product, error) {
-	input.Name = strings.TrimSpace(input.Name)
-	if input.Name == "" {
-		return domain.Product{}, domain.NewBadRequest(domain.CodeValidationError, "Product name is required")
-	}
-	if input.Price < 0 {
-		return domain.Product{}, domain.NewBadRequest(domain.CodeValidationError, "Price must be a non-negative integer")
-	}
-
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
 		return domain.Product{}, fmt.Errorf("begin tx: %w", err)
@@ -142,7 +134,20 @@ func (s *ProductService) Update(ctx context.Context, id int64, input domain.Upda
 		)
 	}
 
-	updated, err := s.products.Update(ctx, tx, id, input.Name, input.Price, input.IsActive)
+	name := strings.TrimSpace(input.Name)
+	if name == "" {
+		return domain.Product{}, domain.NewBadRequest(domain.CodeValidationError, "Product name is required")
+	}
+	if input.Price == nil || *input.Price < 0 {
+		return domain.Product{}, domain.NewBadRequest(domain.CodeValidationError, "Price is required and must be a non-negative integer")
+	}
+
+	isActive := existing.IsActive
+	if input.IsActive != nil {
+		isActive = *input.IsActive
+	}
+
+	updated, err := s.products.Update(ctx, tx, id, name, *input.Price, isActive)
 	if err != nil {
 		return domain.Product{}, err
 	}

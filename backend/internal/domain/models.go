@@ -48,8 +48,8 @@ type CreateProductInput struct {
 type UpdateProductInput struct {
 	SKU      *string
 	Name     string
-	Price    int64
-	IsActive bool
+	Price    *int64
+	IsActive *bool
 }
 
 type StockMovement struct {
@@ -78,8 +78,8 @@ type CreateOrderItemInput struct {
 }
 
 type CreateOrderInput struct {
-	CustomerName string
-	Items        []CreateOrderItemInput
+	Customer string
+	Items    []CreateOrderItemInput
 }
 
 type OrderItem struct {
@@ -93,23 +93,23 @@ type OrderItem struct {
 }
 
 type Order struct {
-	ID           int64       `json:"id"`
-	CustomerName string      `json:"customer_name"`
-	Status       string      `json:"status"`
-	Total        int64       `json:"total"`
-	Items        []OrderItem `json:"items"`
-	CreatedAt    time.Time   `json:"created_at"`
-	CancelledAt  *time.Time  `json:"cancelled_at"`
+	ID          int64       `json:"id"`
+	Customer    string      `json:"customer"`
+	Status      string      `json:"status"`
+	Total       int64       `json:"total"`
+	Items       []OrderItem `json:"items"`
+	CreatedAt   time.Time   `json:"created_at"`
+	CancelledAt *time.Time  `json:"cancelled_at"`
 }
 
 type OrderSummary struct {
-	ID           int64      `json:"id"`
-	CustomerName string     `json:"customer_name"`
-	Status       string     `json:"status"`
-	Total        int64      `json:"total"`
-	ItemCount    int        `json:"item_count"`
-	CreatedAt    time.Time  `json:"created_at"`
-	CancelledAt  *time.Time `json:"cancelled_at"`
+	ID          int64      `json:"id"`
+	Customer    string     `json:"customer"`
+	Status      string     `json:"status"`
+	Total       int64      `json:"total"`
+	ItemCount   int        `json:"item_count"`
+	CreatedAt   time.Time  `json:"created_at"`
+	CancelledAt *time.Time `json:"cancelled_at"`
 }
 
 type InventorySummary struct {

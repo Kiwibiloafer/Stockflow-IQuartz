@@ -23,7 +23,7 @@ CREATE TABLE IF NOT EXISTS stock_movements (
 
 CREATE TABLE IF NOT EXISTS sales_orders (
     id            BIGSERIAL PRIMARY KEY,
-    customer_name TEXT NOT NULL CHECK (length(btrim(customer_name)) > 0),
+    customer      TEXT NOT NULL CHECK (length(btrim(customer)) > 0),
     status        TEXT NOT NULL DEFAULT 'CREATED' CHECK (status IN ('CREATED', 'CANCELLED')),
     total         BIGINT NOT NULL CHECK (total >= 0),
     created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),

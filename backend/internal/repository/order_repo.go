@@ -20,17 +20,17 @@ type OrderItemWithProduct struct {
 	ProductID int64
 }
 
-func (r *OrderRepository) CreateOrder(ctx context.Context, db DBTX, customerName string, total int64) (domain.Order, error) {
+func (r *OrderRepository) CreateOrder(ctx context.Context, db DBTX, customer string, total int64) (domain.Order, error) {
 	const query = `
-		INSERT INTO sales_orders (customer_name, status, total)
+		INSERT INTO sales_orders (customer, status, total)
 		VALUES ($1, $2, $3)
-		RETURNING id, customer_name, status, total, created_at, cancelled_at
+		RETURNING id, customer, status, total, created_at, cancelled_at
 	`
 
 	var o domain.Order
-	err := db.QueryRow(ctx, query, customerName, domain.OrderStatusCreated, total).Scan(
+	err := db.QueryRow(ctx, query, customer, domain.OrderStatusCreated, total).Scan(
 		&o.ID,
-		&o.CustomerName,
+		&o.Customer,
 		&o.Status,
 		&o.Total,
 		&o.CreatedAt,
@@ -60,7 +60,7 @@ func (r *OrderRepository) CreateOrderItem(ctx context.Context, db DBTX, orderID 
 
 func (r *OrderRepository) GetByID(ctx context.Context, db DBTX, id int64) (domain.Order, error) {
 	const query = `
-		SELECT id, customer_name, status, total, created_at, cancelled_at
+		SELECT id, customer, status, total, created_at, cancelled_at
 		FROM sales_orders
 		WHERE id = $1
 	`
@@ -68,7 +68,7 @@ func (r *OrderRepository) GetByID(ctx context.Context, db DBTX, id int64) (domai
 	var o domain.Order
 	err := db.QueryRow(ctx, query, id).Scan(
 		&o.ID,
-		&o.CustomerName,
+		&o.Customer,
 		&o.Status,
 		&o.Total,
 		&o.CreatedAt,
@@ -79,7 +79,7 @@ func (r *OrderRepository) GetByID(ctx context.Context, db DBTX, id int64) (domai
 
 func (r *OrderRepository) GetByIDForUpdate(ctx context.Context, db DBTX, id int64) (domain.Order, error) {
 	const query = `
-		SELECT id, customer_name, status, total, created_at, cancelled_at
+		SELECT id, customer, status, total, created_at, cancelled_at
 		FROM sales_orders
 		WHERE id = $1
 		FOR UPDATE
@@ -88,7 +88,7 @@ func (r *OrderRepository) GetByIDForUpdate(ctx context.Context, db DBTX, id int6
 	var o domain.Order
 	err := db.QueryRow(ctx, query, id).Scan(
 		&o.ID,
-		&o.CustomerName,
+		&o.Customer,
 		&o.Status,
 		&o.Total,
 		&o.CreatedAt,
@@ -154,7 +154,7 @@ func (r *OrderRepository) ListRecent(ctx context.Context, db DBTX, limit int) ([
 	const query = `
 		SELECT
 			o.id,
-			o.customer_name,
+			o.customer,
 			o.status,
 			o.total,
 			COUNT(i.id)::INT AS item_count,
@@ -178,7 +178,7 @@ func (r *OrderRepository) ListRecent(ctx context.Context, db DBTX, limit int) ([
 		var s domain.OrderSummary
 		if err := rows.Scan(
 			&s.ID,
-			&s.CustomerName,
+			&s.Customer,
 			&s.Status,
 			&s.Total,
 			&s.ItemCount,

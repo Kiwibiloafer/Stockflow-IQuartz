@@ -86,7 +86,7 @@ All endpoints live under `/api` and return JSON (except `204 No Content`).
 | `GET` | `/api/summary` | *(Additive)* Global PostgreSQL aggregates (`total_products`, `active_products`, `total_stock_value`, `low_stock_products`) |
 | `GET` | `/api/products?search=&status=&page=&limit=` | Paginated catalog with `last_movement_at`. *(Additive `status`: `all` \| `active` \| `inactive` \| `low_stock` where `stock <= 10`)* |
 | `POST` | `/api/products` | Create a product (`201 Created`). Initial stock is always `0`. |
-| `PUT` | `/api/products/{id}` | Update `name`, `price`, and `is_active`. SKU is immutable; stock cannot be set here. |
+| `PUT` | `/api/products/{id}` | Update `name`, `price`, and optional `is_active` (defaults to current status if omitted). Returns `404` when missing. SKU is immutable; stock cannot be set here. |
 | `DELETE` | `/api/products/{id}` | Delete a product (`204 No Content`). Returns `409 PRODUCT_HAS_HISTORY` if movements or order items exist. |
 | `POST` | `/api/products/{id}/stock` | Apply one `in` or `out` stock adjustment and write a movement atomically. |
 | `GET` | `/api/products/{id}/movements` | Movement history newest-first as `{ "data": [...] }`. |
@@ -119,7 +119,7 @@ All endpoints live under `/api` and return JSON (except `204 No Content`).
 **Create Order — `POST /api/orders`**
 ```json
 {
-  "customer_name": "PT Nusantara Jaya",
+  "customer": "PT Nusantara Jaya",
   "items": [
     { "sku": "KB-MECH-01", "qty": 2 },
     { "sku": "MS-WRL-02", "qty": 1 }
@@ -157,6 +157,10 @@ Other documented conflict codes: `DUPLICATE_SKU` (`409`), `PRODUCT_HAS_HISTORY` 
 
 3. **Stock Adjustment (`POST /api/products/{id}/stock`):**
    - Locks the product row with `FOR UPDATE`, validates `stock >= qty` on outbound movements, updates stock with the guarded update, and inserts the `stock_movements` row in the same transaction.
+
+4. **Derivation of `last_movement_at`:**
+   - `last_movement_at` is **derived directly from `stock_movements`** via `MAX(stock_movements.created_at)` grouped by `product_id` (`LEFT JOIN` on `GET /api/products` and correlated scalar lookup on single-product reads), backed by the composite index `idx_stock_movements_product_created_at (product_id, created_at DESC, id DESC)`.
+   - Deriving it avoids maintaining a duplicated timestamp column on `products` that could drift out of sync across manual stock adjustments, order deductions, and order cancellations, and naturally yields `null` for products with no movement history.
 
 ## Running Tests & Build Checks
 

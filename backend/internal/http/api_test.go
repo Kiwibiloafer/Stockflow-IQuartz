@@ -225,8 +225,8 @@ func TestProductCRUDValidationAndHistoryProtection(t *testing.T) {
 		t.Fatalf("expected %s, got %s", domain.CodeDuplicateSKU, env.Error.Code)
 	}
 
-	// Update missing ID -> 404
-	resp, _ = doJSONRequest(t, http.MethodPut, srv.URL+"/api/products/999999", `{"name":"Missing","price":1000,"is_active":true}`)
+	// Update missing ID -> 404 (even when optional is_active is omitted)
+	resp, _ = doJSONRequest(t, http.MethodPut, srv.URL+"/api/products/999999", `{"name":"Missing","price":1000}`)
 	if resp.StatusCode != http.StatusNotFound {
 		t.Fatalf("expected 404 for missing product update, got %d", resp.StatusCode)
 	}
@@ -241,7 +241,18 @@ func TestProductCRUDValidationAndHistoryProtection(t *testing.T) {
 		t.Fatalf("expected 400 when setting stock via PUT, got %d: %s", resp.StatusCode, string(body))
 	}
 
-	// Valid update
+	// Valid update omitting is_active preserves existing active status
+	resp, body = doJSONRequest(t, http.MethodPut, fmt.Sprintf("%s/api/products/%d", srv.URL, created.ID), `{"name":"Clean Item v1.5","price":52000}`)
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("expected 200 on update omitting is_active, got %d: %s", resp.StatusCode, string(body))
+	}
+	var partialUpdated domain.Product
+	_ = json.Unmarshal(body, &partialUpdated)
+	if !partialUpdated.IsActive || partialUpdated.Name != "Clean Item v1.5" {
+		t.Fatalf("expected is_active preserved as true, got %+v", partialUpdated)
+	}
+
+	// Valid update toggling is_active
 	resp, body = doJSONRequest(t, http.MethodPut, fmt.Sprintf("%s/api/products/%d", srv.URL, created.ID), `{"name":"Clean Item v2","price":55000,"is_active":false}`)
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("expected 200 on update, got %d: %s", resp.StatusCode, string(body))
@@ -330,14 +341,14 @@ func TestOrderValidationPricingRollbackAndCancellation(t *testing.T) {
 
 	// Validation: empty items, blank customer, unknown SKU, duplicate SKU, qty <= 0, inactive SKU, overflow
 	invalidOrders := []string{
-		`{"customer_name":"Alice","items":[]}`,
-		`{"customer_name":"   ","items":[{"sku":"SKU-A","qty":1}]}`,
-		`{"customer_name":"Alice","items":[{"sku":"UNKNOWN","qty":1}]}`,
-		`{"customer_name":"Alice","items":[{"sku":"SKU-A","qty":1},{"sku":"SKU-A","qty":2}]}`,
-		`{"customer_name":"Alice","items":[{"sku":"SKU-A","qty":0}]}`,
-		`{"customer_name":"Alice","items":[{"sku":"SKU-A","qty":-2}]}`,
-		`{"customer_name":"Alice","items":[{"sku":"SKU-OFF","qty":1}]}`,
-		`{"customer_name":"Alice","items":[{"sku":"SKU-HUGE","qty":3}]}`,
+		`{"customer":"Alice","items":[]}`,
+		`{"customer":"   ","items":[{"sku":"SKU-A","qty":1}]}`,
+		`{"customer":"Alice","items":[{"sku":"UNKNOWN","qty":1}]}`,
+		`{"customer":"Alice","items":[{"sku":"SKU-A","qty":1},{"sku":"SKU-A","qty":2}]}`,
+		`{"customer":"Alice","items":[{"sku":"SKU-A","qty":0}]}`,
+		`{"customer":"Alice","items":[{"sku":"SKU-A","qty":-2}]}`,
+		`{"customer":"Alice","items":[{"sku":"SKU-OFF","qty":1}]}`,
+		`{"customer":"Alice","items":[{"sku":"SKU-HUGE","qty":3}]}`,
 	}
 	for _, payload := range invalidOrders {
 		resp, body := doJSONRequest(t, http.MethodPost, srv.URL+"/api/orders", payload)
@@ -348,7 +359,7 @@ func TestOrderValidationPricingRollbackAndCancellation(t *testing.T) {
 
 	// Atomic rollback test: SKU-A has enough stock (10 >= 4), SKU-B does NOT (3 < 5)
 	resp, body := doJSONRequest(t, http.MethodPost, srv.URL+"/api/orders", `{
-		"customer_name":"Rollback Customer",
+		"customer":"Rollback Customer",
 		"items":[
 			{"sku":"SKU-A","qty":4},
 			{"sku":"SKU-B","qty":5}
@@ -375,7 +386,7 @@ func TestOrderValidationPricingRollbackAndCancellation(t *testing.T) {
 
 	// Successful multi-item order ignoring spoofed client unit_price & total
 	resp, body = doJSONRequest(t, http.MethodPost, srv.URL+"/api/orders", `{
-		"customer_name":"PT Nusantara",
+		"customer":"PT Nusantara",
 		"total":1,
 		"items":[
 			{"sku":"SKU-A","qty":3,"unit_price":1},
@@ -390,7 +401,7 @@ func TestOrderValidationPricingRollbackAndCancellation(t *testing.T) {
 		t.Fatalf("unmarshal order: %v", err)
 	}
 	expectedTotal := int64(3*100000 + 2*250000) // 800,000
-	if order.Total != expectedTotal || order.Status != domain.OrderStatusCreated || len(order.Items) != 2 {
+	if order.Customer != "PT Nusantara" || order.Total != expectedTotal || order.Status != domain.OrderStatusCreated || len(order.Items) != 2 {
 		t.Fatalf("unexpected order response: %+v", order)
 	}
 	if order.Items[0].UnitPrice != 100000 || order.Items[1].UnitPrice != 250000 {
@@ -453,7 +464,7 @@ func TestConcurrentOrdersNeverOversellAndNeverDeadlock(t *testing.T) {
 		go func(idx int) {
 			defer wg.Done()
 			<-start
-			payload := fmt.Sprintf(`{"customer_name":"Buyer %d","items":[{"sku":"SKU-HOT","qty":3}]}`, idx)
+			payload := fmt.Sprintf(`{"customer":"Buyer %d","items":[{"sku":"SKU-HOT","qty":3}]}`, idx)
 			resp, _ := doJSONRequest(t, http.MethodPost, srv.URL+"/api/orders", payload)
 			switch resp.StatusCode {
 			case http.StatusCreated:
@@ -503,9 +514,9 @@ func TestConcurrentOrdersNeverOversellAndNeverDeadlock(t *testing.T) {
 			<-startMulti
 			var payload string
 			if idx%2 == 0 {
-				payload = fmt.Sprintf(`{"customer_name":"XY %d","items":[{"sku":"SKU-X","qty":2},{"sku":"SKU-Y","qty":2}]}`, idx)
+				payload = fmt.Sprintf(`{"customer":"XY %d","items":[{"sku":"SKU-X","qty":2},{"sku":"SKU-Y","qty":2}]}`, idx)
 			} else {
-				payload = fmt.Sprintf(`{"customer_name":"YX %d","items":[{"sku":"SKU-Y","qty":2},{"sku":"SKU-X","qty":2}]}`, idx)
+				payload = fmt.Sprintf(`{"customer":"YX %d","items":[{"sku":"SKU-Y","qty":2},{"sku":"SKU-X","qty":2}]}`, idx)
 			}
 			resp, _ := doJSONRequest(t, http.MethodPost, srv.URL+"/api/orders", payload)
 			if resp.StatusCode == http.StatusCreated {
@@ -539,7 +550,7 @@ func TestConcurrentCancellationRestoresStockExactlyOnce(t *testing.T) {
 	p := createProductHelper(t, srv.URL, "SKU-CXL", "Cancellable", 80000, true)
 	adjustStockHelper(t, srv.URL, p.ID, "in", 10, "init")
 
-	resp, body := doJSONRequest(t, http.MethodPost, srv.URL+"/api/orders", `{"customer_name":"Cancel Race","items":[{"sku":"SKU-CXL","qty":4}]}`)
+	resp, body := doJSONRequest(t, http.MethodPost, srv.URL+"/api/orders", `{"customer":"Cancel Race","items":[{"sku":"SKU-CXL","qty":4}]}`)
 	if resp.StatusCode != http.StatusCreated {
 		t.Fatalf("create order failed: %d %s", resp.StatusCode, string(body))
 	}

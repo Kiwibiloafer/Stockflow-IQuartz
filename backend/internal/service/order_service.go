@@ -53,8 +53,8 @@ func safeAddInt64(a, b int64) (int64, bool) {
 }
 
 func (s *OrderService) Create(ctx context.Context, input domain.CreateOrderInput) (domain.Order, error) {
-	customerName := strings.TrimSpace(input.CustomerName)
-	if customerName == "" {
+	customer := strings.TrimSpace(input.Customer)
+	if customer == "" {
 		return domain.Order{}, domain.NewBadRequest(domain.CodeValidationError, "Customer name is required")
 	}
 	if len(input.Items) == 0 {
@@ -143,7 +143,7 @@ func (s *OrderService) Create(ctx context.Context, input domain.CreateOrderInput
 		total = nextTotal
 	}
 
-	order, err := s.orders.CreateOrder(ctx, tx, customerName, total)
+	order, err := s.orders.CreateOrder(ctx, tx, customer, total)
 	if err != nil {
 		return domain.Order{}, err
 	}
