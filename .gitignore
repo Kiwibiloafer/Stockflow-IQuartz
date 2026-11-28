@@ -1,0 +1,18 @@
+# Environment files
+.env
+.env.local
+
+# Go build artifacts
+backend/bin/
+backend/*.exe
+coverage.out
+
+# Node / Vite
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+*.log
